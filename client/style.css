@@ -1,0 +1,28 @@
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #2b1a0e url("assets/page.webp") center / cover;
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  touch-action: none;
+}
+
+#status {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  padding: 0.6em 1.2em;
+  border-radius: 0.5em;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  font: 600 1.4rem system-ui, sans-serif;
+}
+
+#status:empty { display: none; }

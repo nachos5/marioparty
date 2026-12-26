@@ -1,21 +1,22 @@
 {
   "name": "marioparty",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Lokaverkefni í tölvuleikjaforritun",
   "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
   "scripts": {
-    "start": "gulp"
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test"
   },
-  "author": "",
+  "author": "Guðmundur Óli Norland and Hjalti Geir Garðarsson",
   "license": "ISC",
   "dependencies": {
-    "browser-sync": "^2.26.3",
-    "cors": "^2.8.5",
-    "express": "^4.16.4",
-    "gulp": "^3.9.1",
-    "gulp-nodemon": "^2.2.1",
-    "nodemon": "^1.18.5",
-    "server.js": "^1.0.0",
-    "socket.io": "^2.1.1"
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

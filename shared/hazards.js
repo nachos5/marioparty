@@ -23,6 +23,17 @@ const clampSlab = (n) => Math.min(LAVA_GRID - 1, Math.max(0, Math.floor(n)));
 export const slabUnder = ({ x, y }) =>
   clampSlab((y - STAGE.top) / SLAB) * LAVA_GRID + clampSlab((x - STAGE.left) / SLAB);
 
+/** The slabs that share an edge with this one. */
+export function slabsBeside(slab) {
+  const column = slab % LAVA_GRID;
+  return [
+    slab - LAVA_GRID,
+    slab + LAVA_GRID,
+    column > 0 ? slab - 1 : -1,
+    column < LAVA_GRID - 1 ? slab + 1 : -1,
+  ].filter((other) => other >= 0 && other < LAVA_GRID ** 2);
+}
+
 /** 0 = solid, between 0 and 1 = about to go, 1 = lava. `order` lists slabs. */
 export function lavaLevel(order, slab, elapsed) {
   const turn = order.indexOf(slab);

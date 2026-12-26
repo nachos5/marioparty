@@ -5,12 +5,12 @@ import { loadImages } from './assets.js';
 import { loadSounds, playMusic, playSound, toggleMute, unlockAudio } from './audio.js';
 import { drawAvatars, jumpOwn, onFrame, updateAvatars } from './avatars.js';
 import { drawBoard, drawFlying, drawStar, drawTokens, onBoardEffect, updateFlying, updateTokens } from './board.js';
+import { clearButtons, clickAt, isOverButton, pressMain } from './buttons.js';
 import { listen } from './input.js';
 import { connect, me, net, send } from './net.js';
 import { drawGameRoom, drawScores, drawWalls, updateRooms } from './rooms.js';
 import {
-  clearButtons, clickAt, drawHelp, drawLobby, drawMinigame, drawOffline, drawTurn, drawVictory, drawWatching,
-  isOverButton, pressMain,
+  drawHelp, drawLobby, drawMinigame, drawOffline, drawTurn, drawVictory, drawWatching,
 } from './scenes.js';
 
 const canvas = document.getElementById('game');

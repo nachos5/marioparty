@@ -57,6 +57,8 @@ describe('server', () => {
     b.socket.emit('move', null);
     b.socket.emit('hello');
     b.socket.emit('star', 'x');
+    b.socket.emit('removeBot', a.playerId);
+    b.socket.emit('removeBot', { nope: true });
 
     a.socket.emit('ready');
     b.socket.emit('ready');
@@ -91,5 +93,14 @@ describe('server', () => {
     sockets.filter((socket) => socket !== watcher.socket).forEach((socket) => socket.disconnect());
     await until(() => watcher.playerId !== null, 'a seat');
     await until(() => watcher.state?.phase === 'lobby' && watcher.state.players.length === 1, 'the lobby');
+
+    watcher.socket.emit('addBot');
+    await until(() => watcher.state.players.length === 2, 'a computer player');
+    assert.equal(watcher.state.players[1].bot, true);
+    watcher.socket.emit('ready');
+    await until(() => watcher.state.phase === 'roll', 'the game to start');
+    watcher.socket.disconnect();
+    const next = await connect();
+    await until(() => next.playerId !== null, 'the computer not to keep the game to itself');
   });
 });

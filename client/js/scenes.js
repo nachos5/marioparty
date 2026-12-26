@@ -6,36 +6,13 @@ import { DIE, FINISH_Y, FRAME, MAP, STAGE, WIDTH, HEIGHT } from '/shared/layout.
 import { CHARACTERS, MAX_PLAYERS, STAR_COST } from '/shared/rules.js';
 import { drawAvatars } from './avatars.js';
 import { placeToken } from './board.js';
+import { button, pictureButton } from './buttons.js';
 import { icons, message, panel, sprite, text } from './draw.js';
-import { pointer } from './input.js';
 import { me, net, playerById, send, serverTime } from './net.js';
 import { ranking } from './rooms.js';
 
 const centreX = (MAP.left + MAP.right) / 2;
 const box = (top, bottom, side = 15) => ({ left: MAP.left + side, top, right: MAP.right - side, bottom });
-
-// ---- Buttons: drawn each frame, clicked where they were last drawn ----
-
-let buttons = [];
-export const clearButtons = () => { buttons = []; };
-const inside = (button, x, y) => Math.abs(x - button.x) < button.w / 2 && Math.abs(y - button.y) < button.h / 2;
-const buttonAt = (x, y) => buttons.findLast((button) => inside(button, x, y));
-
-export const clickAt = (x, y) => buttonAt(x, y)?.action();
-export const pressMain = () => buttons.find((button) => button.main)?.action();
-export const isOverButton = () => !!buttonAt(pointer.x, pointer.y);
-
-/** Registers a clickable area. Returns how much to enlarge it while hovered. */
-function button(area, action, main = false) {
-  buttons.push({ ...area, action, main });
-  return inside(area, pointer.x, pointer.y) ? 1.06 : 1;
-}
-
-function pictureButton(ctx, picture, x, y, w, action, main) {
-  const h = w * 0.787;
-  const scale = action ? button({ x, y, w, h }, action, main) : 1;
-  sprite(ctx, picture, x, y, w * scale, h * scale);
-}
 
 const readyButton = (ctx, x, y, w) =>
   (me()?.ready ? pictureButton(ctx, 'readyOn', x, y, w) : pictureButton(ctx, 'ready', x, y, w, () => send('ready'), true));
@@ -56,7 +33,7 @@ export function drawLobby(ctx) {
     const x = area.left + FRAME + PICK.gap + PICK.w / 2 + (upper ? index - 5 : index) * (PICK.w + PICK.gap);
     const y = area.bottom - FRAME - PICK.gap - PICK.h / 2 - (upper ? PICK.h + PICK.gap : 0);
     const owner = players.find((player) => player.character === index);
-    const free = !owner && mine && !mine.ready;
+    const free = (!owner || owner.bot) && mine && !mine.ready;
     const scale = free ? button({ x, y, w: PICK.w, h: PICK.h }, () => send('pick', index)) : 1;
     sprite(ctx, `pick${name}`, x, y, PICK.w * scale, PICK.h * scale, { alpha: owner && owner !== mine ? 0.3 : 1 });
     if (owner && owner === mine) {
@@ -71,7 +48,8 @@ export function drawLobby(ctx) {
   const status = !mine ? `THE GAME IS FULL. ${MAX_PLAYERS} CAN PLAY`
     : !mine.ready ? 'PICK A CHARACTER AND PRESS READY'
       : waiting ? `WAITING FOR ${waiting} MORE` : 'HERE WE GO';
-  message(ctx, box(628, 748, 60), [status, 'ESC SHOWS THE CONTROLS'], { size: 30 });
+  const tip = players.length === 1 ? 'ALONE? ADD COMPUTER PLAYERS' : 'ESC SHOWS THE CONTROLS';
+  message(ctx, box(628, 748, 60), [status, tip], { size: 30 });
 }
 
 // ---- During a turn ----

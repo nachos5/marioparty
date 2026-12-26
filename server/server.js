@@ -62,6 +62,8 @@ export function createServer({ gameOptions, abandonedSeconds = ABANDONED_SECONDS
       if (session?.socket === socket && session.playerId !== null) handler(session.playerId, value);
     });
     action('pick', (id, character) => game.pick(id, character));
+    action('addBot', (id) => game.addBot(id));
+    action('removeBot', (id, botId) => game.removeBot(id, botId));
     action('ready', (id) => game.ready(id));
     action('move', (id, input) => game.move(id, input));
     action('jump', (id) => game.jump(id));
@@ -100,7 +102,7 @@ export function createServer({ gameOptions, abandonedSeconds = ABANDONED_SECONDS
 
   /** Ends games all players have left, and forgets sessions without a seat. */
   function forgetTheGone(now) {
-    if (game.phase === 'lobby' || game.players.some((player) => player.connected)) {
+    if (game.phase === 'lobby' || game.hasPeople) {
       abandonedAt = null;
     } else {
       abandonedAt ??= now;

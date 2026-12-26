@@ -1,5 +1,5 @@
+import { Bot } from '../server/bot.js';
 import { Game } from '../server/game.js';
-import { BLOCKS, DIE } from '../shared/layout.js';
 
 /** A repeatable random number generator (mulberry32). */
 export function seeded(seed) {
@@ -29,24 +29,15 @@ export function runUntil(game, done, { limit = 600, each = () => {} } = {}) {
   }
 }
 
-const walkTo = (game, player, x) => {
-  const away = x - player.avatar.x;
-  game.move(player.id, { left: away < -4, right: away > 4 });
-  return Math.abs(away) <= 4;
-};
+const hands = new WeakMap(); // game -> player id -> Bot
 
-/** Plays one step the way a person would, using only the public controls. */
+/** Plays one step for a person, using only the public controls. */
 export function playLikeAPerson(game, id) {
-  const player = game.find(id);
-  if (!player?.connected) return;
-  const middle = (box) => (box.left + box.right) / 2;
-  if (game.phase === 'lobby' || game.scene.stage === 'rules') game.ready(id);
-  if (game.phase === 'roll' && game.current === player && walkTo(game, player, middle(DIE))) game.jump(id);
-  if (game.phase === 'star' && game.current === player) game.answerStar(id, true);
-  if (player.arena === 'blocks' && game.icons) {
-    const next = game.icons.findIndex(({ locked }) => !locked);
-    if (next >= 0 && walkTo(game, player, middle(BLOCKS[next]))) game.jump(id);
-  }
-  if (game.scene.stage === 'play' && player.arena === 'mash') game.jump(id);
+  if (!game.find(id)?.connected) return;
+  if (game.phase === 'lobby') game.ready(id);
   if (game.phase === 'victory') game.playAgain(id);
+  if (!hands.has(game)) hands.set(game, new Map());
+  const bots = hands.get(game);
+  if (!bots.has(id)) bots.set(id, new Bot(game, id));
+  bots.get(id).act();
 }

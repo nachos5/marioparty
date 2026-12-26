@@ -11,6 +11,7 @@ import {
 import { SPACE, START, isArrow, isPipe, nextTiles, sameTile, spaceAt, tilesWith } from '../shared/board.js';
 import { ARENAS, STAGE } from '../shared/layout.js';
 import { AVATAR, NO_INPUT, STEP, canMove, createAvatar, pressJump, stepAvatar } from '../shared/physics.js';
+import { Bot } from './bot.js';
 import { MINIGAMES } from './minigames.js';
 
 // How long the game waits for a player before it moves on without them.
@@ -33,28 +34,58 @@ export class Game {
 
   // ---- What players can do ----
 
+  /** Whether a person can join. Computer players make room for people. */
   get isOpen() {
-    return this.phase === 'lobby' && this.players.length < MAX_PLAYERS;
+    return this.phase === 'lobby' && (this.players.length < MAX_PLAYERS || this.players.some((player) => player.bot));
   }
 
-  /** Adds a player to the lobby. Returns their id, or null if there is no room. */
+  /** Whether anybody is there to play, apart from the computer. */
+  get hasPeople() {
+    return this.players.some((player) => player.connected && !player.bot);
+  }
+
+  /** Adds a person to the lobby. Returns their id, or null if there is no room. */
   join() {
     if (!this.isOpen) return null;
+    if (this.players.length === MAX_PLAYERS) this.players.splice(this.players.findLastIndex((player) => player.bot), 1);
+    const [character] = this.freeCharacters();
+    return this.addPlayer(character).id;
+  }
+
+  /** Anybody in the lobby can add and remove computer players. */
+  addBot(id) {
+    if (this.phase !== 'lobby' || !this.find(id) || this.players.length >= MAX_PLAYERS) return;
+    this.addPlayer(this.pickFrom(this.freeCharacters()), true);
+  }
+
+  removeBot(id, botId) {
+    if (this.phase !== 'lobby' || !this.find(id) || !this.find(botId)?.bot) return;
+    this.players = this.players.filter((player) => player.id !== botId);
+    this.changed();
+  }
+
+  freeCharacters() {
     const taken = this.players.map((player) => player.character);
+    return CHARACTERS.map((_, index) => index).filter((index) => !taken.includes(index));
+  }
+
+  addPlayer(character, isBot = false) {
     const player = {
       id: this.nextId++,
-      character: CHARACTERS.findIndex((_, index) => !taken.includes(index)),
+      bot: null,
+      character,
       ready: false,
       connected: true,
       input: NO_INPUT,
       presses: 0,
       lastPress: 0,
     };
+    if (isBot) player.bot = new Bot(this, player.id);
     this.players.push(player);
     this.clearProgress(player);
     this.players.forEach((each) => this.placeInRoom(each));
     this.changed();
-    return player.id;
+    return player;
   }
 
   /** In the lobby a player who leaves is gone. In a game their seat is kept. */
@@ -63,8 +94,13 @@ export class Game {
     if (!player) return;
     player.connected = false;
     player.input = NO_INPUT;
-    if (this.phase === 'lobby') this.players = this.players.filter((each) => each !== player);
+    if (this.phase === 'lobby') this.removeTheGone();
     this.changed();
+  }
+
+  /** Players without a connection go, and the computer doesn't stay on its own. */
+  removeTheGone() {
+    this.players = this.hasPeople ? this.players.filter((player) => player.connected) : [];
   }
 
   reconnect(id) {
@@ -79,7 +115,9 @@ export class Game {
     const player = this.find(id);
     if (!player || this.phase !== 'lobby' || player.ready) return;
     if (!Number.isInteger(character) || !CHARACTERS[character]) return;
-    if (this.players.some((other) => other.character === character)) return;
+    const owner = this.players.find((other) => other.character === character);
+    if (owner && !owner.bot) return;
+    if (owner) owner.character = player.character; // the computer doesn't mind swapping
     player.character = character;
     this.changed();
   }
@@ -118,7 +156,7 @@ export class Game {
 
   /** Drops the running game and goes back to an empty lobby. */
   reset() {
-    this.players = this.players.filter((player) => player.connected);
+    this.removeTheGone();
     this.flow = this.main();
     this.openLobby();
   }
@@ -127,6 +165,7 @@ export class Game {
 
   tick() {
     this.time += this.step;
+    for (const player of this.players) player.bot?.act();
     for (const player of this.players) this.moveAvatar(player);
     this.flow.next();
     for (const player of this.players) player.bumped = -1;
@@ -147,8 +186,8 @@ export class Game {
       current: this.current?.id ?? null,
       star: this.star,
       scene: this.scene,
-      players: this.players.map(({ id, character, ready, connected, coins, stars, wins, tile, inPipe }) =>
-        ({ id, character, ready, connected, coins, stars, wins, tile, inPipe })),
+      players: this.players.map(({ id, bot, character, ready, connected, coins, stars, wins, tile, inPipe }) =>
+        ({ id, bot: !!bot, character, ready, connected, coins, stars, wins, tile, inPipe })),
     };
   }
 
@@ -178,11 +217,11 @@ export class Game {
 
   * main() {
     while (true) {
-      while (!this.players.length || !this.players.every((player) => player.ready)) yield;
+      while (!this.hasPeople || !this.players.every((player) => player.ready)) yield;
       yield* this.sleep(0.4);
       yield* this.playGame();
       yield* this.victory();
-      this.players = this.players.filter((player) => player.connected);
+      this.removeTheGone();
       this.openLobby();
     }
   }
@@ -490,7 +529,7 @@ export class Game {
 
   clearProgress(player) {
     Object.assign(player, {
-      ready: false, coins: 0, stars: 0, wins: 0, tile: START, previous: null, inPipe: false, bumped: -1,
+      ready: !!player.bot, coins: 0, stars: 0, wins: 0, tile: START, previous: null, inPipe: false, bumped: -1,
     });
   }
 

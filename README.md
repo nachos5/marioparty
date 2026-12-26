@@ -1,6 +1,6 @@
 # Mario Party
 
-A board game for 1 to 4 players in the browser, with minigames.
+A board game for 1 to 4 players in the browser, with minigames. Computer players can fill the empty seats.
 
 Made by Guðmundur Óli Norland and Hjalti Geir Garðarsson as the final project in computer game
 programming in 2018. Rebuilt in 2026 with the same art, board, rules and minigames.
@@ -43,6 +43,9 @@ rounds the player with the most stars wins. Coins decide a tie.
 Minigames pay 20, 15, 10 and 5 coins. 100 coins turn into a star. At the end, the player with the
 most coins and the player with the most minigame wins get a star each.
 
+Add computer players with the button under the player list, before the game starts. They leave when
+somebody needs their seat.
+
 If you lose the connection, open the page again and you get your seat back. Until then the game plays
 your turns for you. If you arrive during a game you can watch, and you join the next one.
 
@@ -55,6 +58,7 @@ The server runs the whole game. Browsers send key presses and draw what the serv
 | `shared/` | Rules, board, physics and screen layout, used by both sides |
 | `server/game.js` | The flow of the game, without any networking |
 | `server/minigames.js` | The minigames |
+| `server/bot.js` | The computer players. `SKILL` at the top decides how good they are |
 | `server/server.js` | Connections, sessions and updates |
 | `client/` | The page: drawing, input and sound |
 | `test/` | `npm test` plays whole games in under a second |

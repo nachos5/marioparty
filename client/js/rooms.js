@@ -1,10 +1,11 @@
 // The brick rooms on both sides: scores on the left, die and blocks on the right.
 
 import { BLOCKS, BRICK, DIE, HEIGHT, MAP, WIDTH } from '/shared/layout.js';
-import { BLOCK_ICONS } from '/shared/rules.js';
+import { BLOCK_ICONS, MAX_PLAYERS } from '/shared/rules.js';
 import { tokens } from './assets.js';
+import { labelButton } from './buttons.js';
 import { coinFrame, createLayer, icons, sprite, text } from './draw.js';
-import { net, playerById } from './net.js';
+import { me, net, playerById, send } from './net.js';
 
 const COLUMNS = 13;
 const ROWS = 26;
@@ -64,14 +65,23 @@ export function drawScores(ctx, time) {
     }
     write([index + 1], 1.2, row, 28);
     sprite(ctx, tokens[player.character], BRICK.w * 3.7, BRICK.h * (row + 0.5), 42, 42);
-    if (lobby) write(player.ready ? 'READY' : '...', 5.2, row, 26);
+    if (lobby && player.bot) {
+      write('COMPUTER', 5.1, row, 21);
+      if (me()) {
+        labelButton(ctx, 'X', BRICK.w * 11.2, BRICK.h * (row + 0.5), 28, 28, 20, () => send('removeBot', player.id));
+      }
+    } else if (lobby) write(player.ready ? 'READY' : '...', 5.1, row, 26);
     else {
       write([icons.star, player.stars], 5.1, row, 28);
       write([icons.coin, player.coins], 8.1, row, 28);
     }
     ctx.restore();
   });
-  beam(ctx, 'pipeRed', 0, 3.3 + players.length * 1.6);
+  const end = 3.3 + players.length * 1.6;
+  beam(ctx, 'pipeRed', 0, end);
+  if (lobby && me() && players.length < MAX_PLAYERS) {
+    labelButton(ctx, 'ADD COMPUTER', BRICK.w * 6.5, BRICK.h * (end + 2.4), BRICK.w * 10, 44, 26, () => send('addBot'));
+  }
 }
 
 // ---- Die and blocks ----

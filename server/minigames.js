@@ -4,7 +4,7 @@
 
 import { ARENAS, FINISH_Y, STAGE } from '../shared/layout.js';
 import { AVATAR } from '../shared/physics.js';
-import { LAVA_GRID, LAVA_SECONDS, bulletHits, bulletY, lavaLevel, slabUnder } from '../shared/hazards.js';
+import { LAVA_GRID, LAVA_SECONDS, bulletHits, bulletY, lavaLevel, slabUnder, slabsBeside } from '../shared/hazards.js';
 
 /** Plays until one player is left (or none, when somebody plays alone). */
 function* lastOneStanding(game, players, { update, isDead }) {
@@ -60,16 +60,10 @@ const storm = {
 /** The order in which slabs burn. The floor that is left always stays in one piece. */
 export function lavaOrder(random) {
   const left = new Set(Array.from({ length: LAVA_GRID ** 2 }, (_, slab) => slab));
-  const neighbours = (slab) => [
-    slab - LAVA_GRID,
-    slab + LAVA_GRID,
-    slab % LAVA_GRID ? slab - 1 : -1,
-    slab % LAVA_GRID < LAVA_GRID - 1 ? slab + 1 : -1,
-  ].filter((other) => left.has(other));
   const inOnePiece = () => {
     const [first] = left;
     const seen = new Set([first]);
-    for (const slab of seen) neighbours(slab).forEach((other) => seen.add(other));
+    for (const slab of seen) slabsBeside(slab).filter((other) => left.has(other)).forEach((other) => seen.add(other));
     return seen.size === left.size;
   };
 
